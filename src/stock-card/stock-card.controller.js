@@ -83,7 +83,6 @@
                 return -adjustment.quantity;
             }
             return adjustment.quantity;
-
         }
 
         /**

@@ -63,8 +63,7 @@
               <td>{{item.displayLotMessage}}</td>
               <td>{{item.lot.expirationDate | openlmisDate}}</td>
               <td openlmis-invalid="{{item.quantityInvalid}}" class="digit-cell">
-                <input positive-integer
-                       ng-class="{'error': item.quantityInvalid}"
+                <input ng-class="{'error': item.quantityInvalid}"
                        class="form-control"
                        ng-model="item.quantity"
                        ng-change="vm.validate(item)" />

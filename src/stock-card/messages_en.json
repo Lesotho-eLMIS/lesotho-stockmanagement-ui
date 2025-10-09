@@ -5,15 +5,17 @@
   "stockCard.reason": "Reason",
   "stockCard.reasonAndFreeText": "${name}: ${freeText}",
   "stockCard.srcDstAndFreeText": "${name}: ${freeText}",
-  "stockCard.adjustment": "Adjustment",
+  "stockCard.adjustment": "Quantity",
   "stockCard.soh": "Stock on hand",
   "stockCard.signature": "Signature",
-  "stockCard.binCardName": "Bin Card for ${program}",
+  "stockCard.binCardName": "Stock Card for ",
   "stockCard.productCode": "Product code",
   "stockCard.facilityName": "Facility name",
   "stockCard.program": "Program",
-  "stockCard.lot": "Lot number",
+  "stockCard.lot": "Batch number",
   "stockCard.expiryDate": "Expiry date",
   "stockCard.physicalInventory": "Physical Inventory",
-  "stockCard.print": "Print"
+  "stockCard.print": "Print",
+  "stockCard.reasonComments": "Reason Comments",
+  "stockCard.unitPrice": "Unit Price"
 }

@@ -1,6 +1,6 @@
 <header>
   <h2>
-    {{'stockCard.binCardName' | message: {'program': vm.stockCard.program.name} }}
+    {{'stockCard.binCardName' | message}} {{vm.stockCard.orderable | productName}}
   </h2>
 
   <button class="primary" ng-click="vm.print()">{{'stockCard.print' | message}}</button>
@@ -50,7 +50,9 @@
       <th>{{'stockCard.reason' | message}}</th>
       <th>{{'stockCard.adjustment' | message}}</th>
       <th>{{'stockCard.soh' | message}}</th>
+      <th>{{'stockCard.unitPrice' | message}}</th>
       <th>{{'stockCard.signature' | message}}</th>
+      
     </tr>
     </thead>
     <tbody>
@@ -69,6 +71,7 @@
       </td>
       <td align="right">{{lineItem.quantity}}</td>
       <td align="right">{{lineItem.stockOnHand}}</td>
+      <td align="right">{{lineItem.unitPrice}}</td>
       <td>{{lineItem.signature}}</td>
     </tr>
     </tbody>

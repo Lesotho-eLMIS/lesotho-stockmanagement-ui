@@ -42,7 +42,8 @@
                 displayItems: undefined,
                 addedLineItems: undefined,
                 orderableGroups: undefined,
-                srcDstAssignments: undefined
+                srcDstAssignments: undefined,
+                supervised: undefined
             },
             resolve: {
                 program: function($stateParams, programService) {
@@ -56,6 +57,9 @@
                         return facilityFactory.getUserHomeFacility();
                     }
                     return $stateParams.facility;
+                },
+                facilityWithType: function(facilityService,facility ) {
+                    return facilityService.get(facility.id);
                 },
                 user: function(authorizationService) {
                     return authorizationService.getUser();
@@ -71,22 +75,41 @@
                 displayItems: function($stateParams, registerDisplayItemsService) {
                     return registerDisplayItemsService($stateParams);
                 },
-                reasons: function($stateParams, stockReasonsFactory, facility) {
+                reasons: function($stateParams, stockReasonsFactory, facilityWithType) {
                     if (_.isUndefined($stateParams.reasons)) {
-                        return stockReasonsFactory.getIssueReasons($stateParams.programId, facility.type.id);
+                        return stockReasonsFactory.getIssueReasons($stateParams.programId, facilityWithType.type.id);
                     }
                     return $stateParams.reasons;
                 },
                 adjustmentType: function() {
                     return ADJUSTMENT_TYPE.ISSUE;
-                },
-                srcDstAssignments: function($stateParams, facility, sourceDestinationService) {
+                },         
+                srcDstAssignments:function($stateParams, facility, sourceDestinationService) {
                     if (_.isUndefined($stateParams.srcDstAssignments)) {
                         return sourceDestinationService.getDestinationAssignments(
                             $stateParams.programId, facility.id
                         );
                     }
+                    console.log("Issue Creation Routes");
                     return $stateParams.srcDstAssignments;
+                },
+                suppliers: function(facilityService){
+                    var paginationParams = {};
+                    var queryParams = {
+                        "type": "warehouse"                       
+                    };
+                    return facilityService.query(paginationParams, queryParams)
+                        .then(function (result) {
+                            return result.content;
+                        })
+                        .catch(function (error) {
+                            // Handle any errors that may occur during the query
+                            console.error("Error:", error);
+                            return [];
+                        });
+                },
+                ReferenceNumbers:function() {
+                    return undefined;
                 },
                 hasPermissionToAddNewLot: function() {
                     return false;
