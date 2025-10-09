@@ -1,3 +1,35 @@
+2.1.9-SNAPSHOT / WIP
+==================
+
+Improvements:
+* [OE-100](https://openlmis.atlassian.net/browse/OE-100): Added quantity-unit-toggle to Stock on Hand page
+* [OE-101](https://openlmis.atlassian.net/browse/OE-101): Added quantity-unit-toggle to Stock Card page
+* [OE-97](https://openlmis.atlassian.net/browse/OE-97): Added quantity-unit-toggle to Issue, Receive and Adjustments pages
+* [OE-108](https://openlmis.atlassian.net/browse/OE-108): Added quantity-unit-input to Issue, Receive and Adjustments pages, code refactor after adding quantityUnitCalculateService service
+* [OLMIS-8163](https://openlmis.atlassian.net/browse/OLMIS-8163): Included user details in stock card. 
+
+2.1.8 / 2025-03-31
+==================
+* [OLMIS-8126](https://openlmis.atlassian.net/browse/OLMIS-8126): Fixed display of expiration date for lots 
+
+2.1.7 / 2024-10-31
+==================
+Improvements:
+* [OLMIS-7954](https://openlmis.atlassian.net/browse/OLMIS-7954): Added fixes to improve performance on login page
+* [OLMIS-7991](https://openlmis.atlassian.net/browse/OLMIS-7991): Filtered out lots that not expired on Issue screeen
+* [OLMIS-7993](https://openlmis.atlassian.net/browse/OLMIS-7993): Added stock card cache after opening the bin card
+* [OIS-24](https://openlmis.atlassian.net/browse/OIS-24): Adjusted all components styles to support RTL
+
+New functionalities that are backwards-compatible:
+* [OLMIS-7987](https://openlmis.atlassian.net/browse/OLMIS-7987): Move Submit Requisitionless Orders functionalities from Angola to Core instance
+
+Bug fixes:
+* [OLMIS-7748](https://openlmis.atlassian.net/browse/OLMIS-7748): Fix filtering 'includeInactive' on the Physical Inventory page
+* [OLMIS-7776](https://openlmis.atlassian.net/browse/OLMIS-7776): Fix issues with saving lots on Physical Inventory page
+
+2.1.6 / 2023-11-07
+==================
+
 2.1.5 / 2023-06-26
 ==================
 Bug fixes:

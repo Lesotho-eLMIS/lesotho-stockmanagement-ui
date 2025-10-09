@@ -49,6 +49,7 @@
                 </div>
             </form>
         </section>
+        <quantity-unit-toggle class="is-primary" quantity-unit="vm.quantityUnit"></quantity-unit-toggle>
         <table suppress-tr-openlmis-invalid>
             <caption ng-if="!vm.displayItems.length">{{vm.key('noProducts') | message}}</caption>
             <thead>
@@ -57,7 +58,7 @@
                     <th>{{vm.key('product') | message}}</th>
                     <th ng-show="vm.hasLot">{{vm.key('lotCode') | message}}</th>
                     <th ng-show="vm.hasLot">{{vm.key('expiryDate') | message}}</th>
-                    <th>{{vm.key('soh') | message}}</th>
+                    <th>{{vm.showInDoses() ? vm.key('sohDoses') : vm.key('sohPacks') | message}}</th>
 
                     <th ng-show="vm.srcDstAssignments"
                         ng-hide="vm.showPrepackingAttributes || vm.showReasonsInAdjustment">{{vm.key('srcDstLabel') |
@@ -76,7 +77,8 @@
 
                     <th ng-if="vm.showDeliveryNoteAttributes">{{vm.key('deliveryNoteQuantity') | message}}</th>
 
-                    <th ng-show="!vm.showDeliveryNoteAttributes && !vm.showPrepackingAttributes">{{vm.key('quantity') |
+                    <th ng-show="!vm.showDeliveryNoteAttributes && !vm.showPrepackingAttributes">{{vm.showInDoses() ? vm.key('quantityDoses') : vm.key('quantityPacks') | message}}</th>
+                    <th ng-if="!vm.showInDoses()">{{vm.key('totalQuantityInDoses') |
                         message}}</th>
 
                     <th ng-if="vm.showPrepackingAttributes">{{vm.key('prepackSize') | message}}</th>
@@ -114,8 +116,8 @@
                     <td ng-show="vm.hasLot && !vm.canEditLot(lineItem)">
                         {{lineItem.displayLotMessage}}
                     </td>
-                    <td ng-show="vm.hasLot">{{lineItem.lot.expirationDate | openlmisDate}}</td>
-                    <td align="right">{{lineItem.$previewSOH}}</td>
+                    <td ng-show="vm.hasLot">{{vm.formatDate(lineItem.lot.expirationDate) | message}}</td>
+                    <td align="right">{{vm.recalculateSOHQuantity(lineItem.$previewSOH, lineItem.orderable.netContent)}}</td>
                     <td ng-show="vm.srcDstAssignments"
                         ng-hide="vm.showPrepackingAttributes || vm.showReasonsInAdjustment"
                         openlmis-invalid="{{lineItem.$errors.assignmentInvalid ? 'openlmisForm.required' : '' | message}}">
@@ -169,6 +171,12 @@
                             ng-class="{'error': lineItem.$errors.cartonsInvalid}"
                             ng-blur="vm.validateCartonNumber(lineItem)" style="width: 30px;" disabled>
                     </td>
+                    <td class="digit-cell" openlmis-invalid="{{lineItem.$errors.quantityInvalid}}">
+                        <openlmis-quantity-unit-input 
+                            show-in-doses="vm.showInDoses()" 
+                            item="lineItem" 
+                            on-change-quantity="vm.validateQuantity(lineItem)"
+                            input-class="{'error': lineItem.$errors.quantityInvalid}"/>
 
                     <td ng-if="vm.showDeliveryNoteAttributes" ng-hide="true"><input class="form-control" type="text"
                             value="INV" ng-model="lineItem.invoiceNumber"
@@ -203,6 +211,7 @@
                             ng-disabled="lineItem.expired" ng-class="{'error': lineItem.$errors.quantityInvalid}"
                             ng-change="vm.validateQuantity(lineItem)" ng-blur="vm.validateQuantity(lineItem)">
                     </td>
+                    <td ng-if="!vm.showInDoses()">{{lineItem.quantity}}</td>
 
                     <!-- LESOTHO-ELMIS -- These should be added to prepack payload -->
                     <td ng-if="vm.showPrepackingAttributes"><input class="form-control" type="text"

@@ -26,7 +26,8 @@
     angular.module('stock-card', [
         'stockmanagement',
         'openlmis-auth',
-        'stock-reasons-modal'
+        'stock-reasons-modal',
+        'openlmis-cached-repository'
     ]);
 
 })();

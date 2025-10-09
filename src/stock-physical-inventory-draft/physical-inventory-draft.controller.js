@@ -35,22 +35,50 @@
         'VVM_STATUS', 'reasons', 'stockReasonsCalculations', 'loadingModalService', '$window',
         'stockmanagementUrlFactory', 'accessTokenFactory', 'orderableGroupService', '$filter', '$q',
         'offlineService', 'physicalInventoryDraftCacheService', 'stockCardService', 'LotResource',
-        'editLotModalService'];
+        'editLotModalService', 'dateUtils', 'QUANTITY_UNIT', 'quantityUnitCalculateService'];
 
     function controller($scope, $state, $stateParams, addProductsModalService, messageService,
-        physicalInventoryFactory, notificationService, alertService,
-        chooseDateModalService, program, facility, draft, displayLineItemsGroup,
-        confirmService, physicalInventoryService, MAX_INTEGER_VALUE, VVM_STATUS,
-        reasons, stockReasonsCalculations, loadingModalService, $window,
-        stockmanagementUrlFactory, accessTokenFactory, orderableGroupService, $filter, $q,
-        offlineService, physicalInventoryDraftCacheService, stockCardService,
-        LotResource, editLotModalService) {
+                        physicalInventoryFactory, notificationService, alertService,
+                        chooseDateModalService, program, facility, draft, displayLineItemsGroup,
+                        confirmService, physicalInventoryService, MAX_INTEGER_VALUE, VVM_STATUS,
+                        reasons, stockReasonsCalculations, loadingModalService, $window,
+                        stockmanagementUrlFactory, accessTokenFactory, orderableGroupService, $filter, $q,
+                        offlineService, physicalInventoryDraftCacheService, stockCardService,
+                        LotResource, editLotModalService, dateUtils, QUANTITY_UNIT, quantityUnitCalculateService) {
 
         var vm = this;
         vm.$onInit = onInit;
         vm.cacheDraft = cacheDraft;
         vm.quantityChanged = quantityChanged;
         vm.checkUnaccountedStockAdjustments = checkUnaccountedStockAdjustments;
+        vm.formatDate = formatDate;
+        vm.showInDoses = showInDoses;
+        vm.recalculateQuantity = recalculateQuantity;
+
+        /**
+         * @ngdoc property
+         * @propertyOf stock-card.controller:StockCardController
+         * @name quantityUnit
+         * @type {Object}
+         *
+         * @description
+         * Holds quantity unit.
+         */
+        vm.quantityUnit = undefined;
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-card.controller:StockCardController
+         * @name showInDoses
+         *
+         * @description
+         * Returns whether the screen is showing quantities in doses.
+         *
+         * @return {boolean} true if the quantities are in doses, false otherwise
+         */
+        function showInDoses() {
+            return vm.quantityUnit === QUANTITY_UNIT.DOSES;
+        }
         vm.selectProductForCyclic = selectProductForCyclic;
 
         /**
@@ -283,7 +311,8 @@
                 notYetAddedItems.push(item);
             });
 
-            addProductsModalService.show(notYetAddedItems, draft.lineItems).then(function () {
+            addProductsModalService.show(notYetAddedItems, draft, vm.showInDoses()).then(function() {
+                //addProductsModalService.show(notYetAddedItems, draft.lineItems).then(function () {
                 $stateParams.program = vm.program;
                 $stateParams.facility = vm.facility;
                 $stateParams.noReload = true;
@@ -334,7 +363,7 @@
                 return undefined;
             }
 
-            return _.chain(lineItems).map(function (lineItem) {
+            var quantityInDoses = _.chain(lineItems).map(function(lineItem) {
                 return lineItem[field];
             })
                 .compact()
@@ -342,6 +371,8 @@
                     return parseInt(num) + memo;
                 }, 0)
                 .value();
+
+            return recalculateQuantity(quantityInDoses, lineItems[0].orderable.netContent);
         };
 
         /**
@@ -370,8 +401,8 @@
                             return item;
                         }
                     }).active = false;
-                    vm.draft = draft;
-                    vm.saveDraft(true);
+
+                    vm.cacheDraft();
                     $state.go($state.current.name, $stateParams, {
                         reload: $state.current.name
                     });
@@ -414,31 +445,37 @@
          * @description
          * Save physical inventory draft.
          */
-        vm.saveDraft = function (withNotification) {
-            loadingModalService.open();
-            return physicalInventoryFactory.saveDraft(draft).then(function () {
-                if (!withNotification) {
-                    notificationService.success('stockPhysicalInventoryDraft.saved');
-                }
+        vm.saveDraft = function() {
+            confirmService.confirmDestroy(
+                'stockPhysicalInventoryDraft.saveDraft',
+                'stockPhysicalInventoryDraft.save'
+            ).then(function() {
+                loadingModalService.open();
+                return saveLots(draft, function() {
+                    return physicalInventoryFactory.saveDraft(draft).then(function() {
+                        notificationService.success('stockPhysicalInventoryDraft.saved');
 
-                draft.$modified = undefined;
-                vm.cacheDraft();
+                        draft.$modified = undefined;
+                        vm.cacheDraft();
 
-                $stateParams.program = vm.program;
-                $stateParams.facility = vm.facility;
-                draft.lineItems.forEach(function (lineItem) {
-                    if (lineItem.$isNewItem) {
-                        lineItem.$isNewItem = false;
-                    }
+                        $stateParams.isAddProduct = false;
+                        $stateParams.program = vm.program;
+                        $stateParams.facility = vm.facility;
+                        draft.lineItems.forEach(function(lineItem) {
+                            if (lineItem.$isNewItem) {
+                                lineItem.$isNewItem = false;
+                            }
+                        });
+                        $stateParams.noReload = true;
+
+                        $state.go($state.current.name, $stateParams, {
+                            reload: $state.current.name
+                        });
+                    }, function(errorResponse) {
+                        loadingModalService.close();
+                        alertService.error(errorResponse.data.message);
+                    });
                 });
-                $stateParams.noReload = true;
-
-                $state.go($state.current.name, $stateParams, {
-                    reload: $state.current.name
-                });
-            }, function (errorResponse) {
-                loadingModalService.close();
-                alertService.error(errorResponse.data.message);
             });
         };
 
@@ -681,8 +718,8 @@
             var activeError = false;
 
             _.chain(displayLineItemsGroup).flatten()
-                .each(function (item) {
-                    if (!item.active) {
+                .each(function(item) {
+                    if (!item.active && item.stockOnHand === 0) {
                         activeError = 'stockPhysicalInventoryDraft.submitInvalidActive';
                     } else if (vm.validateQuantity(item) || vm.validateUnaccountedQuantity(item)) {
                         qtyError = 'stockPhysicalInventoryDraft.submitInvalid';
@@ -732,7 +769,10 @@
                 return item.lot;
             });
 
-            draft.lineItems.forEach(function (item) {
+            draft.lineItems.forEach(function(item) {
+                item = quantityUnitCalculateService.recalculateInputQuantity(
+                    item, item.orderable.netContent, true
+                );
                 item.unaccountedQuantity =
                     stockReasonsCalculations.calculateUnaccounted(item, item.stockAdjustments);
             });
@@ -830,6 +870,35 @@
                     vm.showHideButtonColumn = true;
                 }
             });
+        }
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-physical-inventory-draft.controller:PhysicalInventoryDraftController
+         * @name formatDate
+         *
+         * @description
+         * Format date
+         */
+        function formatDate(date) {
+            return dateUtils.toStringDateWithDefaultFormat(date);
+        }
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-card.controller:StockCardController
+         * @name recalculateQuantity
+         *
+         * @description
+         * Recalculates the given quantity to packs or doses
+         *
+         * @param  {number}  quantity    the quantity in doses to be recalculated
+         * @param  {number}  netContent  the quantity of doses in one pack
+         * 
+         * @return {String}            the given quantity in Doses or Packs
+         */
+        function recalculateQuantity(quantity, netContent) {
+            return quantityUnitCalculateService.recalculateSOHQuantity(quantity, netContent, vm.showInDoses());
         }
 
         /**

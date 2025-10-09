@@ -30,11 +30,11 @@
 
     controller.$inject = ['availableItems', 'messageService', 'modalDeferred', 'orderableGroupService',
         '$scope', 'MAX_INTEGER_VALUE', 'hasPermissionToAddNewLot', 'selectedItems', 'alertService',
-        'moment'];
+        'moment', 'draft', 'physicalInventoryDraftCacheService', 'dateUtils', 'showInDoses'];
 
     function controller(availableItems, messageService, modalDeferred, orderableGroupService,
                         $scope, MAX_INTEGER_VALUE, hasPermissionToAddNewLot, selectedItems, alertService,
-                        moment) {
+                        moment, draft, physicalInventoryDraftCacheService, dateUtils, showInDoses) {
         var vm = this;
 
         vm.$onInit = onInit;
@@ -46,6 +46,7 @@
         vm.lotChanged = lotChanged;
         vm.expirationDateChanged = expirationDateChanged;
         vm.newLotCodeChanged = newLotCodeChanged;
+        vm.formatDate = formatDate;
 
         /**
          * @ngdoc property
@@ -102,6 +103,17 @@
          * True when user has permission to add new lots.
          */
         vm.hasPermissionToAddNewLot = undefined;
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-add-products-modal.controller:AddProductsModalController
+         * @name showInDoses
+         * @type {boolean}
+         *
+         * @description
+         * Returns whether the screen is showing quantities in doses.
+         */
+        vm.showInDoses = showInDoses;
 
         /**
          * @ngdoc method
@@ -317,6 +329,7 @@
                         selectedItems.push(item);
                     }
                 });
+                physicalInventoryDraftCacheService.cacheDraft(draft);
                 modalDeferred.resolve();
             }
         }
@@ -348,5 +361,18 @@
                 active: true
             };
         }
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
+         * @name formatDate
+         *
+         * @description
+         * Format date
+         */
+        function formatDate(date) {
+            return dateUtils.toStringDateWithDefaultFormat(date);
+        }
+
     }
 })();

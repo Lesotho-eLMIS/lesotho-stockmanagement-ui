@@ -5,10 +5,13 @@
   "stockCard.reason": "Reason",
   "stockCard.reasonAndFreeText": "${name}: ${freeText}",
   "stockCard.srcDstAndFreeText": "${name}: ${freeText}",
-  "stockCard.adjustment": "Quantity",
-  "stockCard.soh": "Stock on hand",
+  "stockCard.adjustmentInDoses": "Adjustment (in Doses)",
+  "stockCard.adjustmentInPacks": "Adjustment (in Packs)",
+  "stockCard.sohInDoses": "Stock on hand (in Doses)",
+  "stockCard.sohInPacks": "Stock on hand (in Packs)",
   "stockCard.signature": "Signature",
-  "stockCard.binCardName": "Stock Card for ",
+  "stockCard.performedBy": "Performed by",
+  "stockCard.binCardName": "Stock Card for ${program}",
   "stockCard.productCode": "Product code",
   "stockCard.facilityName": "Facility name",
   "stockCard.program": "Program",
@@ -17,5 +20,6 @@
   "stockCard.physicalInventory": "Physical Inventory",
   "stockCard.print": "Print",
   "stockCard.reasonComments": "Reason Comments",
-  "stockCard.unitPrice": "Unit Price"
+  "stockCard.unitPrice": "Unit Price",
+  "stockCard.notCached.error": "This stock card isn't cached. You'll need to go online to view and save it for offline use."
 }

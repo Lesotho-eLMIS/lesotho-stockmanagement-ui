@@ -27,6 +27,25 @@
     .module('stock-adjustment-creation')
     .controller('StockAdjustmentCreationController', controller);
 
+    controller.$inject = [
+        '$scope', '$state', '$stateParams', '$filter', 'confirmDiscardService', 'program', 'facility',
+        'orderableGroups', 'reasons', 'confirmService', 'messageService', 'user', 'adjustmentType',
+        'srcDstAssignments', 'stockAdjustmentCreationService', 'notificationService', 'offlineService',
+        'orderableGroupService', 'MAX_INTEGER_VALUE', 'VVM_STATUS', 'loadingModalService', 'alertService',
+        'dateUtils', 'displayItems', 'ADJUSTMENT_TYPE', 'UNPACK_REASONS', 'REASON_TYPES', 'STOCKCARD_STATUS',
+        'hasPermissionToAddNewLot', 'LotResource', '$q', 'editLotModalService', 'moment', 'QUANTITY_UNIT',
+        'quantityUnitCalculateService'
+    ];
+
+    function controller($scope, $state, $stateParams, $filter, confirmDiscardService, program,
+                        facility, orderableGroups, reasons, confirmService, messageService, user,
+                        adjustmentType, srcDstAssignments, stockAdjustmentCreationService, notificationService,
+                        offlineService, orderableGroupService, MAX_INTEGER_VALUE, VVM_STATUS, loadingModalService,
+                        alertService, dateUtils, displayItems, ADJUSTMENT_TYPE, UNPACK_REASONS, REASON_TYPES,
+                        STOCKCARD_STATUS, hasPermissionToAddNewLot, LotResource, $q, editLotModalService, moment,
+                        QUANTITY_UNIT, quantityUnitCalculateService) {
+        var vm = this,
+            previousAdded = {};
   controller.$inject = [
     '$scope',
     '$state',
@@ -122,6 +141,34 @@
     vm.addProduct = addProduct;
     vm.podReferenceNumbers = undefined;
     vm.hasPermissionToAddNewLot = hasPermissionToAddNewLot;
+        vm.formatDate = formatDate;
+        vm.showInDoses = showInDoses;
+        vm.recalculateSOHQuantity = recalculateSOHQuantity;
+
+        /**
+         * @ngdoc property
+         * @propertyOf stock-adjustment-creation.controller:StockAdjustmentCreationController
+         * @name quantityUnit
+         * @type {Object}
+         *
+         * @description
+         * Holds quantity unit.
+         */
+        vm.quantityUnit = undefined;
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
+         * @name showInDoses
+         *
+         * @description
+         * Returns whether the screen is showing quantities in doses.
+         *
+         * @return {boolean} true if the quantities are in doses, false otherwise
+         */
+        function showInDoses() {
+            return vm.quantityUnit === QUANTITY_UNIT.DOSES;
+        }
     vm.discrepancyOptions = ["Wrong Item", "Wrong Quantity", "Defective Item", "Missing Item","More..."];
     vm.rejectionReasons = []; // To Store Shipment rejection Reasons
     vm.FromSupplier = false; 
@@ -388,6 +435,10 @@
      * @param {Object} lineItem line item to be validated.
      */
     vm.validateQuantity = function (lineItem) {
+            lineItem = quantityUnitCalculateService.recalculateInputQuantity(
+                lineItem, lineItem.orderable.netContent, vm.showInDoses()
+            );
+
       if (
         lineItem.quantity > lineItem.$previewSOH &&
         lineItem.reason &&
@@ -1085,17 +1136,29 @@
       }
     }
 
-    /**
-     * @ngdoc method
-     * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
-     * @name expirationDateChanged
-     *
-     * @description
-     * Hides the error message if exists after changed expiration date.
-     */
-    function expirationDateChanged() {
-      vm.newLot.expirationDateInvalid = undefined;
-    }
+        /**
+         * @ngdoc method
+         * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
+         * @name expirationDateChanged
+         *
+         * @description
+         * Hides the error message if exists after changed expiration date.
+         */
+        function expirationDateChanged() {
+            vm.newLot.expirationDateInvalid = undefined;
+        }
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
+         * @name formatDate
+         *
+         * @description
+         * Format date
+         */
+        function formatDate(date) {
+            return dateUtils.toStringDateWithDefaultFormat(date);
+        }
 
     /**
      * @ngdoc method
@@ -1109,36 +1172,44 @@
       vm.newLot.lotCodeInvalid = undefined;
     }
 
-    /**
-     * @ngdoc method
-     * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
-     * @name validateLotCode
-     *
-     * @description
-     * Validate if on line item list exists the same orderable with the same lot code
-     */
-    function validateLotCode(listItems, selectedItem) {
-      if (selectedItem && selectedItem.$isNewItem) {
-        listItems.forEach(function (lineItem) {
-          if (
-            lineItem.orderable &&
-            lineItem.lot &&
-            selectedItem.lot &&
-            lineItem.orderable.productCode ===
-              selectedItem.orderable.productCode &&
-            selectedItem.lot.lotCode === lineItem.lot.lotCode &&
-            (!lineItem.$isNewItem ||
-              (lineItem.$isNewItem &&
-                selectedItem.lot.expirationDate !==
-                  lineItem.lot.expirationDate))
-          ) {
-            vm.newLot.lotCodeInvalid = messageService.get(
-              'stockEditLotModal.lotCodeInvalid'
-            );
-          }
-        });
-      }
-    }
+        /**
+         * @ngdoc method
+         * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
+         * @name validateLotCode
+         *
+         * @description
+         * Validate if on line item list exists the same orderable with the same lot code
+         */
+        function validateLotCode(listItems, selectedItem) {
+            if (selectedItem && selectedItem.$isNewItem) {
+                listItems.forEach(function(lineItem) {
+                    if (lineItem.orderable && lineItem.lot && selectedItem.lot &&
+                        lineItem.orderable.productCode === selectedItem.orderable.productCode &&
+                        selectedItem.lot.lotCode === lineItem.lot.lotCode &&
+                        ((!lineItem.$isNewItem) || (lineItem.$isNewItem &&
+                        selectedItem.lot.expirationDate !== lineItem.lot.expirationDate))) {
+                        vm.newLot.lotCodeInvalid = messageService.get('stockEditLotModal.lotCodeInvalid');
+                    }
+                });
+            }
+        }
+
+        /**
+         * @ngdoc method
+         * @methodOf stock-adjustment-creation.controller:StockAdjustmentCreationController
+         * @name recalculateSOHQuantity
+         *
+         * @description
+         * Recalculates the given stockOnHand to packs or doses
+         *
+         * @param  {number}  stockOnHand  the quantity in doses to be recalculated
+         * @param  {number}  netContent   quantity of doses in one pack
+         * 
+         * @return {String}                the stockOnHand in Doses or Packs
+         */
+        function recalculateSOHQuantity(stockOnHand, netContent) {
+            return quantityUnitCalculateService.recalculateSOHQuantity(stockOnHand, netContent, vm.showInDoses());
+        }
 
     onInit();
   }

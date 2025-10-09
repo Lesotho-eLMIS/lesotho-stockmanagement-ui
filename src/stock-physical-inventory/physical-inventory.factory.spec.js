@@ -33,6 +33,11 @@ describe('physicalInventoryFactory', function() {
                     return StockCardSummaryRepository;
                 };
             });
+
+            $provide.value('featureFlagService', {
+                set: function() {},
+                get: function() {}
+            });
         });
 
         inject(function($injector) {
@@ -338,6 +343,28 @@ describe('physicalInventoryFactory', function() {
                 expect(lineItem.quantity).toEqual(draft.lineItems[index].quantity);
                 expect(lineItem.vvmStatus).toEqual(draft.lineItems[index].extraData.vvmStatus);
             });
+        });
+
+        it('should get proper response with new LineItem', function() {
+            var returnedDraft;
+            draft.lineItems.push({
+                $isNewItem: true,
+                isAdded: true,
+                lot: {
+                    lotCode: 'TEST',
+                    active: true
+                },
+                orderableId: 'orderable-1',
+                quantity: 100
+            });
+            physicalInventoryService.getPhysicalInventory.andReturn($q.when(draft));
+            physicalInventoryFactory.getPhysicalInventory(id).then(function(response) {
+                returnedDraft = response;
+            });
+            $rootScope.$apply();
+
+            expect(returnedDraft).toBeDefined();
+            expect(returnedDraft.lineItems.length).toEqual(3);
         });
 
         it('should get proper response when draft was modified', function() {
